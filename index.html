@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>APEX FORMULA GP // 2026 World Grand Prix Simulator</title>
+  <link rel="stylesheet" href="styles.css?v=1" />
+</head>
+<body>
+  <canvas id="game-canvas"></canvas>
+
+  <!-- ==================== MAIN MENU OVERLAY ==================== -->
+  <div id="main-menu" class="menu-overlay">
+    <header class="menu-topbar">
+      <div class="brand-lockup">
+        <div class="rally-stripes">
+          <span class="s1"></span><span class="s2"></span><span class="s3"></span>
+        </div>
+        <div>
+          <div class="brand-kicker">WMC WORLD CHAMPIONSHIP • 2026 REGULATIONS</div>
+          <h1 class="brand-title">APEX <span class="accent">FORMULA</span> GP</h1>
+        </div>
+      </div>
+
+      <nav class="menu-tabs">
+        <button class="tab-btn active" data-tab="stage-tab">01 // CIRCUIT &amp; PADDOCK</button>
+        <button class="tab-btn" data-tab="settings-tab">02 // SETTINGS &amp; CONTROLS</button>
+      </nav>
+    </header>
+
+    <main class="menu-body">
+      <section id="stage-tab" class="tab-panel active">
+        <div class="menu-columns">
+          <!-- Left Column: Circuit & Compound Select -->
+          <div class="panel-card">
+            <div class="panel-heading">
+              <span>SELECT GRAND PRIX CIRCUIT</span>
+              <span class="badge-tag">8 CIRCUITS</span>
+            </div>
+            <div id="track-list" class="track-list"></div>
+
+            <div class="panel-heading mt-16">
+              <span>SELECT GP TYRE COMPOUND</span>
+              <span id="tyre-rec-badge" class="badge-tag">5 SLICK &amp; WET SPECS</span>
+            </div>
+            <div id="tyre-list" class="tyre-grid"></div>
+          </div>
+
+          <!-- Center Turntable & Bottom Constructor / Driver Strip -->
+          <div class="showcase-column">
+            <div class="showcase-header">
+              <div>
+                <div id="car-era-label" class="car-era">2026 • MARANELLO V6 HYBRID</div>
+                <h2 id="car-name-label" class="car-name">SCUDERIA MARANELLO ROSSO</h2>
+              </div>
+              <div id="car-drivetrain-badge" class="drivetrain-pill">RWD • 800 KG</div>
+            </div>
+
+            <div class="showcase-spacer">
+              <div class="turntable-hint">DRAG TO ROTATE 3D SINGLE-SEATER • LIVE PADDOCK PREVIEW</div>
+            </div>
+
+            <div class="panel-card car-specs-card">
+              <p id="car-summary" class="car-summary"></p>
+
+              <!-- 2-Driver Lineup Toggle per Constructor -->
+              <div id="driver-list" class="driver-selector-row"></div>
+
+              <div class="spec-grid">
+                <div class="spec-row">
+                  <span>POWER UNIT</span>
+                  <div class="bar-track"><div id="stat-power" class="bar-fill"></div></div>
+                  <strong id="spec-power-val">1028 HP</strong>
+                </div>
+                <div class="spec-row">
+                  <span>CHASSIS WEIGHT</span>
+                  <div class="bar-track"><div id="stat-weight" class="bar-fill"></div></div>
+                  <strong id="spec-weight-val">800 KG</strong>
+                </div>
+                <div class="spec-row">
+                  <span>AERO &amp; AGILITY</span>
+                  <div class="bar-track"><div id="stat-handling" class="bar-fill"></div></div>
+                  <strong id="spec-bias-val">45/55 F/R</strong>
+                </div>
+                <div class="spec-row">
+                  <span>COMPOUND MATCH</span>
+                  <div class="bar-track"><div id="stat-grip" class="bar-fill"></div></div>
+                  <strong id="spec-grip-val">OPTIMAL</strong>
+                </div>
+              </div>
+
+              <div id="car-list" class="car-selector-strip"></div>
+            </div>
+          </div>
+        </div>
+
+        <footer class="menu-launch-bar">
+          <div class="selected-summary">
+            <div><span class="muted">CIRCUIT:</span> <strong id="summary-track">AUTODROMO DI MONZELLO</strong></div>
+            <div><span class="muted">TEAM:</span> <strong id="summary-car">MARANELLO ROSSO</strong></div>
+            <div><span class="muted">DRIVER:</span> <strong id="summary-driver">#16 CHARLES LECLERE</strong></div>
+            <div><span class="muted">TYRES:</span> <strong id="summary-tyre">SOFT C5</strong></div>
+            <div><span class="muted">LAP RECORD:</span> <strong id="summary-best" class="gold-text">--:--.--</strong></div>
+          </div>
+          <button id="btn-start-stage" class="btn-launch">
+            LAUNCH GRAND PRIX <span class="arrow">▶</span>
+          </button>
+        </footer>
+      </section>
+
+      <!-- TAB 2: SETTINGS & CONTROLS -->
+      <section id="settings-tab" class="tab-panel">
+        <div class="settings-grid">
+          <div class="panel-card">
+            <div class="panel-heading"><span>AI GRID, DRIVING &amp; TELEMETRY</span></div>
+
+            <div class="setting-item">
+              <label for="set-bots">AI RIVAL GRID SIZE</label>
+              <select id="set-bots">
+                <option value="7" selected>7 AI RIVALS (8-CAR GP GRID)</option>
+                <option value="9">9 AI RIVALS (10-CAR FULL GRID)</option>
+                <option value="3">3 AI RIVALS (4-CAR SPRINT)</option>
+                <option value="0">0 RIVALS (SOLO TIME TRIAL)</option>
+              </select>
+            </div>
+
+            <div class="setting-item">
+              <label for="set-ai-diff">AI RIVAL PACE</label>
+              <select id="set-ai-diff">
+                <option value="rookie">ROOKIE (78% CORNER PACE)</option>
+                <option value="clubman">CLUBMAN (87% CORNER PACE)</option>
+                <option value="pro" selected>PRO GP (95% CORNER PACE)</option>
+                <option value="legend">WORLD CHAMPION (103% PACE)</option>
+              </select>
+            </div>
+
+            <div class="setting-item">
+              <label for="set-control-mode">CONTROL SCHEME (PC / PHONE TOUCH)</label>
+              <select id="set-control-mode">
+                <option value="auto" selected>AUTO DETECT (PC KEYBOARD / PHONE TOUCH)</option>
+                <option value="pc">PC KEYBOARD ONLY</option>
+                <option value="phone">FORCE ON-SCREEN TOUCH PADS</option>
+              </select>
+            </div>
+
+            <div class="setting-item">
+              <label for="set-assists">HANDLING &amp; TRACTION ASSIST</label>
+              <select id="set-assists">
+                <option value="arcade" selected>ASSISTED (PLANTED AERO &amp; TRACTION)</option>
+                <option value="medium">SPORT (BALANCED COUNTERSTEER)</option>
+                <option value="low">PRO (MINIMAL TC)</option>
+                <option value="off">SIMULATION (NO ASSISTS • PURE SLIP)</option>
+              </select>
+            </div>
+
+            <div class="setting-item">
+              <label for="set-trans">SEAMLESS 8-SPEED GEARBOX</label>
+              <select id="set-trans">
+                <option value="auto" selected>AUTOMATIC (8-SPEED PADDLE)</option>
+                <option value="manual">MANUAL (E SHIFT UP / Q SHIFT DOWN)</option>
+              </select>
+            </div>
+
+            <div class="setting-item">
+              <label for="set-steer-sens">STEERING SENSITIVITY (<span id="val-steer-sens">1.00</span>x)</label>
+              <input id="set-steer-sens" type="range" min="0.5" max="1.8" step="0.05" value="1.0" />
+            </div>
+
+            <div class="setting-item">
+              <label for="set-fov">HALO COCKPIT FOV (<span id="val-fov">72</span>°)</label>
+              <input id="set-fov" type="range" min="58" max="90" step="1" value="72" />
+            </div>
+
+            <div class="setting-item">
+              <label for="set-units">SPEEDOMETER UNITS</label>
+              <select id="set-units">
+                <option value="kmh" selected>KM/H (METRIC GP)</option>
+                <option value="mph">MPH (IMPERIAL)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="panel-card">
+            <div class="panel-heading"><span>GRAPHICS &amp; AUDIO</span></div>
+
+            <div class="setting-item">
+              <label for="set-quality">3D GRAPHICS QUALITY</label>
+              <select id="set-quality">
+                <option value="high" selected>HIGH — RESHADE ULTRA (HD TEXTURES &amp; LIGHTING)</option>
+                <option value="medium">MEDIUM — BALANCED 60 FPS</option>
+                <option value="low">LOW — MAXIMUM PERFORMANCE</option>
+              </select>
+            </div>
+
+            <div class="setting-item">
+              <label for="set-weather">CIRCUIT WEATHER</label>
+              <select id="set-weather">
+                <option value="auto" selected>CIRCUIT DEFAULT (AUTO)</option>
+                <option value="clear">CLEAR SKY (DRS ACTIVE)</option>
+                <option value="overcast">OVERCAST (-2% GRIP)</option>
+                <option value="rain">INTERMEDIATE RAIN (-8% GRIP)</option>
+                <option value="storm">HEAVY MONSOON (-14% GRIP)</option>
+              </select>
+            </div>
+
+            <div class="setting-item">
+              <label for="set-master-vol">MASTER VOLUME (<span id="val-master-vol">75</span>%)</label>
+              <input id="set-master-vol" type="range" min="0" max="1" step="0.05" value="0.75" />
+            </div>
+
+            <div class="setting-item">
+              <label for="set-engine-vol">V6 HYBRID ENGINE (<span id="val-engine-vol">80</span>%)</label>
+              <input id="set-engine-vol" type="range" min="0" max="1" step="0.05" value="0.80" />
+            </div>
+
+            <div class="setting-item">
+              <label for="set-sfx-vol">KERBS, TYRES &amp; RADIO SFX (<span id="val-sfx-vol">85</span>%)</label>
+              <input id="set-sfx-vol" type="range" min="0" max="1" step="0.05" value="0.85" />
+            </div>
+
+            <div class="setting-item checkbox-row">
+              <label for="set-voice">RACE ENGINEER SPOKEN CALLOUTS</label>
+              <input id="set-voice" type="checkbox" checked />
+            </div>
+          </div>
+
+          <div class="panel-card">
+            <div class="panel-heading"><span>FORMULA COCKPIT CONTROLS</span></div>
+            <div class="controls-list">
+              <div><kbd>W</kbd> / <kbd>↑</kbd><span>THROTTLE (DRS AUTO IN ZONE)</span></div>
+              <div><kbd>S</kbd> / <kbd>↓</kbd><span>CARBON BRAKES / REVERSE</span></div>
+              <div><kbd>A</kbd> <kbd>D</kbd> / <kbd>←</kbd> <kbd>→</kbd><span>PRECISION STEERING</span></div>
+              <div><kbd>SPACE</kbd><span>ERS OVERTAKE BOOST DEPLOY</span></div>
+              <div><kbd>E</kbd> / <kbd>Q</kbd><span>SHIFT UP / DOWN (MANUAL)</span></div>
+              <div><kbd>V</kbd><span>HELMET VISOR TEAR-OFF</span></div>
+              <div><kbd>L</kbd><span>NIGHT FLOOD / RAIN LIGHT</span></div>
+              <div><kbd>C</kbd><span>GLANCE MFD MAP &amp; MIRROR</span></div>
+              <div><kbd>R</kbd><span>RECOVER TO CIRCUIT</span></div>
+              <div><kbd>ESC</kbd><span>PAUSE / PADDOCK</span></div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ==================== IN-RACE FORMULA GP OVERLAY ==================== -->
+  <div id="race-overlay" class="race-overlay hidden">
+    <div id="radio-panel" class="radio-panel urgency-info">
+      <div class="radio-header">
+        <div class="radio-mic-dot"></div>
+        <span>RACE ENGINEER // PIT WALL CH.1</span>
+        <div class="radio-wave">
+          <span></span><span></span><span></span><span></span>
+        </div>
+      </div>
+
+      <div class="radio-main">
+        <div id="radio-turn-icon" class="radio-turn-icon"></div>
+        <div class="radio-call-text">
+          <div class="radio-top-line">
+            <span id="radio-grade-badge" class="grade-badge">GO</span>
+            <span id="radio-call-title" class="call-title">LIGHTS OUT!</span>
+          </div>
+          <div class="radio-sub-line">
+            <span id="radio-extra-note" class="extra-note">PUSH NOW</span>
+            <span id="radio-road-status" class="road-status status-ok">GP ASPHALT</span>
+          </div>
+        </div>
+      </div>
+
+      <div id="radio-next-row" class="radio-next-row">
+        <span class="next-label">NEXT:</span>
+        <span id="radio-next-text">—</span>
+      </div>
+    </div>
+
+    <div class="timer-panel">
+      <div class="timer-stage-name" id="hud-stage-name">AUTODROMO DI MONZELLO</div>
+      <div id="hud-pos-badge" class="hud-pos-badge">POS <strong>P6</strong> / 8</div>
+      <div class="timer-clock" id="hud-timer">00:00.00</div>
+      <div class="timer-meta">
+        <span>GOLD <strong id="hud-gold-target">00:56.00</strong></span>
+        <span>BEST <strong id="hud-best-time">--:--.--</strong></span>
+      </div>
+      <div class="hud-aero-row">
+        <span id="hud-drs-pill" class="hud-aero-pill">DRS OFF</span>
+        <span id="hud-ers-pill" class="hud-aero-pill">ERS 100%</span>
+      </div>
+      <div id="hud-leaderboard" class="hud-leaderboard"></div>
+      <div id="sector-toast" class="sector-toast hidden"></div>
+    </div>
+
+    <!-- 5-Red-Light Formula GP Start Gantry Banner -->
+    <div id="countdown-banner" class="countdown-banner hidden">
+      <div class="countdown-lights">
+        <span class="cd-light" id="cd-l1"></span>
+        <span class="cd-light" id="cd-l2"></span>
+        <span class="cd-light" id="cd-l3"></span>
+        <span class="cd-light" id="cd-l4"></span>
+        <span class="cd-light" id="cd-l5"></span>
+      </div>
+      <div id="countdown-text" class="countdown-text">HOLD</div>
+    </div>
+
+    <div id="pc-controls-strip" class="controls-strip">
+      <span><kbd>WASD</kbd> DRIVE</span>
+      <span><kbd>SPACE</kbd> ERS BOOST</span>
+      <span><kbd>C</kbd> GLANCE MFD</span>
+      <span><kbd>V</kbd> TEAR-OFF</span>
+      <span><kbd>L</kbd> LIGHTS</span>
+      <span><kbd>R</kbd> RECOVER</span>
+      <span><kbd>ESC</kbd> PAUSE</span>
+    </div>
+
+    <div id="touch-action-pills" class="touch-action-pills hidden">
+      <button id="t-btn-glance" class="t-pill-btn" title="Glance MFD Map">👁</button>
+      <button id="t-btn-wipers" class="t-pill-btn" title="Visor Tear-Off">💧</button>
+      <button id="t-btn-lights" class="t-pill-btn active" title="Night Floodlight">💡</button>
+      <button id="t-btn-recover" class="t-pill-btn" title="Recover">↺</button>
+      <button id="t-btn-pause" class="t-pill-btn" title="Pause">❚❚</button>
+    </div>
+
+    <div id="touch-controls-layer" class="touch-controls-layer hidden">
+      <div class="t-steer-zone">
+        <button id="t-pad-left" class="t-touch-btn t-steer-pad">◀</button>
+        <button id="t-pad-right" class="t-touch-btn t-steer-pad">▶</button>
+      </div>
+      <div class="t-pedals-zone">
+        <div class="t-aux-row">
+          <button id="t-pad-shift-down" class="t-touch-btn t-shift-pad hidden">−</button>
+          <button id="t-pad-shift-up" class="t-touch-btn t-shift-pad hidden">+</button>
+          <button id="t-pad-hb" class="t-touch-btn t-hb-pad">ERS BOOST</button>
+        </div>
+        <div class="t-main-pedals">
+          <button id="t-pad-brake" class="t-touch-btn t-brake-pad">BRAKE<br/>REV</button>
+          <button id="t-pad-gas" class="t-touch-btn t-gas-pad">GAS</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== PAUSE MODAL ==================== -->
+  <div id="pause-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="rally-stripes small">
+        <span class="s1"></span><span class="s2"></span><span class="s3"></span>
+      </div>
+      <h2>SESSION PAUSED</h2>
+      <p id="pause-stage-info" class="muted">AUTODROMO DI MONZELLO</p>
+      <div class="modal-actions">
+        <button id="btn-resume" class="btn-launch">RESUME LAP</button>
+        <button id="btn-restart" class="btn-secondary">RESTART SESSION</button>
+        <button id="btn-quit-menu" class="btn-secondary">RETURN TO PADDOCK</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== FINISH RESULTS MODAL ==================== -->
+  <div id="finish-modal" class="modal-backdrop hidden">
+    <div class="modal-card finish-card">
+      <div class="rally-stripes small">
+        <span class="s1"></span><span class="s2"></span><span class="s3"></span>
+      </div>
+      <div id="finish-medal-badge" class="finish-medal gold">POLE POSITION LAP</div>
+      <h2 id="finish-stage-title">GRAND PRIX COMPLETE</h2>
+      <div class="finish-time-big" id="finish-total-time">00:55.18</div>
+      <div id="finish-pb-banner" class="pb-banner hidden">★ NEW PERSONAL CIRCUIT LAP RECORD! ★</div>
+
+      <div class="finish-stats-grid">
+        <div><span>SECTOR 1</span><strong id="fin-s1">--:--.--</strong></div>
+        <div><span>SECTOR 2</span><strong id="fin-s2">--:--.--</strong></div>
+        <div><span>TOP SPEED</span><strong id="fin-top-spd">342 KM/H</strong></div>
+        <div><span>DRS / ERS USED</span><strong id="fin-drift">6.4s</strong></div>
+        <div><span>TYRE HEALTH</span><strong id="fin-tyre">92%</strong></div>
+        <div><span>TRACK LIMITS</span><strong id="fin-off">0</strong></div>
+      </div>
+
+      <div id="finish-standings-list" class="finish-standings-list hidden"></div>
+
+      <div class="modal-actions horizontal">
+        <button id="btn-finish-retry" class="btn-secondary">FLYING LAP</button>
+        <button id="btn-finish-next" class="btn-launch">NEXT CIRCUIT ▶</button>
+        <button id="btn-finish-menu" class="btn-secondary">PADDOCK</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="vendor/three.min.js"></script>
+  <script src="src/data.js?v=1"></script>
+  <script src="src/textures.js?v=1"></script>
+  <script src="src/audio.js?v=1"></script>
+  <script src="src/tracks.js?v=1"></script>
+  <script src="src/carVisuals.js?v=1"></script>
+  <script src="src/physics.js?v=1"></script>
+  <script src="src/bots.js?v=1"></script>
+  <script src="src/reshade.js?v=1"></script>
+  <script src="src/core.js?v=1"></script>
+  <script src="src/main.js?v=1"></script>
+</body>
+</html>
