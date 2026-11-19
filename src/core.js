@@ -82,8 +82,9 @@ window.GroupBRally = window.GroupBRally || {};
 
   G.detectIsMobile = function () {
     var uaMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent || '');
-    var touchMacIpad = (navigator.maxTouchPoints || 0) > 1 && window.innerWidth <= 1024;
-    return uaMobile || touchMacIpad;
+    var touchDevice = (navigator.maxTouchPoints || 0) > 1;
+    var coarsePointer = typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches;
+    return uaMobile || touchDevice || coarsePointer;
   };
 
   G.isPhoneControlsActive = function (settings) {

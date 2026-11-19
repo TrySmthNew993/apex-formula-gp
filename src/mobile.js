@@ -174,7 +174,7 @@ window.GroupBRally = window.GroupBRally || {};
   }
 
   function applyMobileControlVisibility() {
-    var phoneMode = G.isPhoneControlsActive(settings);
+    var phoneMode = settings.controlMode !== 'pc';
     var ctrlLayer = document.querySelector('.m-controls-layer');
     if (ctrlLayer) ctrlLayer.classList.toggle('hidden', !phoneMode);
     var steerGroup = document.getElementById('m-steer-zone');
@@ -421,7 +421,7 @@ window.GroupBRally = window.GroupBRally || {};
   var lastTapTime = 0;
   document.addEventListener('touchend', function (e) {
     var now = Date.now();
-    if (now - lastTapTime < 300 && !e.target.closest('.m-tab-body')) {
+    if (now - lastTapTime < 300 && !e.target.closest('.m-tab-body, button, select, input')) {
       e.preventDefault();
     }
     lastTapTime = now;
@@ -453,7 +453,11 @@ window.GroupBRally = window.GroupBRally || {};
     sectorToastTimer = 0;
     lastPosHudDraw = -1;
     glanceToggle = false;
-    touchState = { left: false, right: false, gas: false, brake: false, hb: false };
+    touchState.left = false;
+    touchState.right = false;
+    touchState.gas = false;
+    touchState.brake = false;
+    touchState.hb = false;
 
     engine.startStage(selectedTrackId, selectedCarId, selectedTyreId, settings, getAdaptiveFov(), stageCallbacks);
     if (engine.botManager) {
