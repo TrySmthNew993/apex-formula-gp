@@ -66,6 +66,13 @@ window.GroupBRally = window.GroupBRally || {};
   var engine = new G.StageEngine(gfx.renderer, gfx.reshade, settings.fov || 74);
 
   garage.rebuildCar(selectedCarId, selectedTyreId);
+  if (G.loadCarGLBTemplate) {
+    G.loadCarGLBTemplate('assets/models/f1_2018_car.glb').then(function (tpl) {
+      if (tpl && engine.mode === 'MENU') {
+        garage.rebuildCar(selectedCarId, selectedTyreId);
+      }
+    });
+  }
 
   var dragActive = false;
   var lastTouchX = 0;
@@ -447,6 +454,11 @@ window.GroupBRally = window.GroupBRally || {};
 
   function startStage() {
     G.Audio.init();
+    if (G.loadCarGLBTemplate && !G.CAR_GLB_TEMPLATE && G.whenCarGLBReady) {
+      G.loadCarGLBTemplate('assets/models/f1_2018_car.glb');
+      G.whenCarGLBReady(function () { startStage(); });
+      return;
+    }
     if (countdownHideTimer) { clearTimeout(countdownHideTimer); countdownHideTimer = null; }
     setupGyroIfNeeded();
     var trackDef = G.getTrack(selectedTrackId);

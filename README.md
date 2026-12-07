@@ -17,9 +17,9 @@ A zero-dependency, 100% copyright-free 3D WebGL Formula 1 open-wheel racing simu
   6. `Interlago Autodromo` (Senna S descent, Ferradura, Juncao uphill blast)
   7. `Marina Bay Night Street` (Floodlit street barriers & night DRS)
   8. `Styria Alpine Ring` (Heavy braking mountain hairpins & Rindt sweepers)
-- **True Open-Wheel 3D Formula Car & Centered 1st-Person Cockpit POV**:
-  - Exposed 18-inch front & rear wheels with painted compound sidewall rings (`SOFT C5`, `MEDIUM C3`, `HARD C1`, `INTER`, `WET`), carbon double-wishbones & pushrods, Venturi diffuser floor, 3-element front wing, sculpted sidepods, airbox + shark fin + T-Cam, Halo, and swan-neck DRS rear wing.
-  - 1st-person cockpit POV looks straight over the tapered livery nose, steering & spinning front open wheels + wishbones, overhead Titanium Halo, aero mirrors, carbon butterfly wheel (live 15-LED shift strip + telemetry LCD), right-cowl 2D GPS track map MFD, and helmet visor tear-off clearing.
+- **High-Detail 3D GLB Formula Car & Bespoke 10-Team Liveries (`assets/models/f1_2018_car.glb`, `src/glbLoader.js`)**:
+  - Uses the 71-mesh `F1_2018_Car` GLB model for Garage Showcase, AI rivals, and 1st-person cockpit POV (with turning front wheels & brake calipers, exposed carbon wishbones, Titanium Halo, Jabroc skid block, and Inconel exhaust).
+  - Projects custom per-constructor livery textures onto the nose cone (driver `#` & WMC badge), dual-side engine cover & dorsal shark fin, sidepods, front/rear wings, T-Cam (Black Car #1 / Yellow Car #2), and compound-colored tire sidewalls (`C5 Soft`, `C3 Medium`, `C1 Hard`, `Inter`, `Full Wet`).
 - **120 Hz GP Physics & V6 Hybrid Audio**:
   - Speed-squared ground-effect downforce, 8-speed seamless gearbox to 12,500 RPM, automatic DRS drag reduction in DRS zones, MGU-K ERS Overtake Boost & brake regeneration, carbon-ceramic brakes, sawtooth kerb chatter, and Race Engineer pit-wall audio/visual callouts.
 

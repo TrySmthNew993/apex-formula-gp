@@ -401,7 +401,22 @@
     return configureTexture(tex, 1, 1, true);
   };
 
-  // ── 5. CONSTRUCTOR NOSE / ENGINE COVER LIVERY TEXTURES ────────────────────────────
+  // ── 5. CONSTRUCTOR NOSE, ENGINE COVER, SIDEPOD, WING & TIRE LIVERY TEXTURES ──────
+  function clampTexConfig(tex, isColor, flipY) {
+    tex.wrapS = THREE.ClampToEdgeWrapping;
+    tex.wrapT = THREE.ClampToEdgeWrapping;
+    tex.flipY = flipY !== false;
+    if (isColor && 'colorSpace' in tex && THREE.SRGBColorSpace) {
+      tex.colorSpace = THREE.SRGBColorSpace;
+    } else if (isColor && 'encoding' in tex && THREE.sRGBEncoding) {
+      tex.encoding = THREE.sRGBEncoding;
+    }
+    tex.anisotropy = G.textureQuality === 'high' ? 8 : G.textureQuality === 'medium' ? 4 : 2;
+    tex.userData = { sharedTemplate: true };
+    tex.needsUpdate = true;
+    return tex;
+  }
+
   G.createHoodLiveryTexture = function (car) {
     const size = 512;
     const canvas = document.createElement('canvas');
@@ -409,95 +424,444 @@
     canvas.height = size;
     const ctx = canvas.getContext('2d');
     const driver = G.getActiveDriver ? G.getActiveDriver(car) : { number: '16', code: 'LEC' };
+    const id = car.id || car.hoodStyle || 'maranello';
 
     ctx.fillStyle = car.bodyColor || '#dc2626';
     ctx.fillRect(0, 0, size, size);
 
-    const style = car.hoodStyle || 'maranello';
-
-    if (style === 'maranello') {
-      // Exposed woven carbon winglet trim + crisp white/yellow twin nose slash
+    if (id === 'scuderia_maranello') {
+      ctx.fillStyle = '#facc15';
+      ctx.fillRect(size * 0.42, 0, size * 0.16, size);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(size * 0.445, 0, size * 0.11, size);
       ctx.fillStyle = '#111827';
-      ctx.fillRect(0, 0, size, 48);
-      ctx.fillStyle = car.accentSecondary || '#facc15';
-      ctx.fillRect(size * 0.44, 0, size * 0.12, size);
-      ctx.fillStyle = car.accentPrimary || '#ffffff';
-      ctx.fillRect(size * 0.46, 0, size * 0.08, size);
-    } else if (style === 'papaya') {
-      // Papaya + Carbon diagonal wedge + cyan accent trim
-      ctx.fillStyle = '#0f1116';
-      ctx.beginPath();
-      ctx.moveTo(0, size * 0.55);
-      ctx.lineTo(size * 0.25, size);
-      ctx.lineTo(0, size);
-      ctx.closePath();
-      ctx.fill();
-      ctx.beginPath();
-      ctx.moveTo(size, size * 0.55);
-      ctx.lineTo(size * 0.75, size);
-      ctx.lineTo(size, size);
-      ctx.closePath();
-      ctx.fill();
-      ctx.fillStyle = car.accentSecondary || '#0ea5e9';
-      ctx.fillRect(size * 0.47, size * 0.2, size * 0.06, size * 0.8);
-    } else if (style === 'redcharge') {
-      // Deep midnight navy + yellow nose tip + crisp crimson racing stripe
-      ctx.fillStyle = car.accentSecondary || '#facc15';
-      ctx.fillRect(size * 0.2, 0, size * 0.6, 130);
-      ctx.fillStyle = car.accentPrimary || '#ef4444';
-      ctx.fillRect(0, 130, size, 18);
-      ctx.fillRect(size * 0.46, 148, size * 0.08, size - 148);
-    } else if (style === 'silverarrow') {
-      // Carbon black nose with twin Petronas-style emerald flow stripes
-      ctx.fillStyle = '#e5e7eb';
-      ctx.fillRect(0, 0, size, 140);
-      ctx.fillStyle = car.accentPrimary || '#00d2be';
-      ctx.fillRect(size * 0.14, 0, 26, size);
-      ctx.fillRect(size * 0.86 - 26, 0, 26, size);
-      ctx.fillStyle = 'rgba(0, 210, 190, 0.28)';
-      ctx.fillRect(size * 0.48, 0, size * 0.04, size);
-    } else if (style === 'emerald') {
-      // British emerald + Volt lime center pinhole stripe
-      ctx.fillStyle = car.accentPrimary || '#cedc00';
-      ctx.fillRect(size * 0.47, 0, size * 0.06, size);
-      ctx.fillStyle = '#071412';
-      ctx.fillRect(0, size * 0.72, size, size * 0.28);
-    } else if (style === 'enstone') {
-      // Alpine cobalt + electric pink lightning accents
-      ctx.fillStyle = car.accentPrimary || '#f472b6';
-      ctx.fillRect(size * 0.16, 0, 32, size);
-      ctx.fillRect(size * 0.84 - 32, 0, 32, size);
-    } else if (style === 'ingolstadt') {
-      // Titanium silver with lava-red nose fade
-      ctx.fillStyle = car.accentPrimary || '#ef4444';
-      ctx.fillRect(0, size * 0.52, size, size * 0.48);
+      ctx.fillRect(0, size * 0.84, size, size * 0.16);
+    } else if (id === 'woking_papaya') {
       ctx.fillStyle = '#18181b';
-      ctx.fillRect(size * 0.35, 0, size * 0.3, size * 0.55);
-    } else if (style === 'faenza') {
-      // Clean pearl white + cobalt chevron
-      ctx.fillStyle = car.accentPrimary || '#1d4ed8';
-      ctx.fillRect(size * 0.2, 0, size * 0.6, 95);
+      ctx.beginPath();
+      ctx.moveTo(0, 0); ctx.lineTo(size * 0.24, 0); ctx.lineTo(size * 0.14, size); ctx.lineTo(0, size); ctx.closePath(); ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(size, 0); ctx.lineTo(size * 0.76, 0); ctx.lineTo(size * 0.86, size); ctx.lineTo(size, size); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#00d2be';
+      ctx.fillRect(size * 0.46, 0, size * 0.08, size * 0.72);
+      ctx.fillStyle = '#18181b';
+      ctx.fillRect(0, size * 0.82, size, size * 0.18);
+    } else if (id === 'red_charge') {
+      ctx.fillStyle = '#e10600';
+      ctx.fillRect(size * 0.44, 0, size * 0.12, size * 0.74);
+      ctx.fillStyle = '#facc15';
+      ctx.fillRect(0, size * 0.72, size, size * 0.28);
+      ctx.fillStyle = '#e10600';
+      ctx.fillRect(0, size * 0.70, size, 16);
+    } else if (id === 'brackley_silver') {
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(0, 0, size, size * 0.34);
+      ctx.fillStyle = '#00d2be';
+      ctx.fillRect(size * 0.16, 0, 26, size);
+      ctx.fillRect(size * 0.84 - 26, 0, 26, size);
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(0, size * 0.85, size, size * 0.15);
+    } else if (id === 'silverstone_emerald') {
+      ctx.fillStyle = '#cedc00';
+      ctx.fillRect(size * 0.46, 0, size * 0.08, size);
+      ctx.fillStyle = '#071412';
+      ctx.fillRect(0, size * 0.84, size, size * 0.16);
+    } else if (id === 'enstone_bleu') {
+      ctx.fillStyle = '#ff66b2';
+      ctx.fillRect(size * 0.16, 0, 36, size);
+      ctx.fillRect(size * 0.84 - 36, 0, 36, size);
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(0, size * 0.80, size, size * 0.20);
+    } else if (id === 'grove_heritage') {
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(size * 0.36, 0, size * 0.28, size * 0.75);
+      ctx.fillStyle = '#38bdf8';
+      ctx.fillRect(size * 0.34, 0, 14, size);
+      ctx.fillRect(size * 0.66 - 14, 0, 14, size);
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(0, size * 0.85, size, size * 0.15);
+    } else if (id === 'ingolstadt_rings') {
+      ctx.fillStyle = '#111827';
+      ctx.fillRect(0, size * 0.56, size, size * 0.44);
+      ctx.fillStyle = '#e11d48';
+      ctx.fillRect(size * 0.18, 0, 32, size * 0.62);
+      ctx.fillRect(size * 0.82 - 32, 0, 32, size * 0.62);
+      ctx.fillRect(0, size * 0.54, size, 18);
+    } else if (id === 'faenza_bulls') {
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(size * 0.26, 0, size * 0.48, size);
       ctx.fillStyle = '#ef4444';
-      ctx.fillRect(0, 95, size, 16);
+      ctx.fillRect(0, size * 0.76, size, size * 0.24);
     } else {
-      // Heritage / American minimalist carbon center stripe
-      ctx.fillStyle = car.accentPrimary || '#38bdf8';
-      ctx.fillRect(size * 0.45, 0, size * 0.1, size);
+      ctx.fillStyle = '#111827';
+      ctx.fillRect(0, size * 0.78, size, size * 0.22);
+      ctx.fillStyle = '#e6002b';
+      ctx.fillRect(size * 0.18, 0, 28, size);
+      ctx.fillRect(size * 0.82 - 28, 0, 28, size);
     }
 
-    // Driver car number rendered crisp & centered near the forward bulkhead
+    // Crisp driver car number near the upper-mid nose cone (z ~ 1.3..1.7m)
+    const darkTextTeams = {
+      brackley_silver: true,
+      grove_heritage: true,
+      faenza_bulls: true,
+      kannapolis_american: true,
+      ingolstadt_rings: true
+    };
     ctx.save();
-    ctx.fillStyle = style === 'faenza' || style === 'silverarrow' ? '#0f172a' : '#ffffff';
-    ctx.strokeStyle = 'rgba(0, 0, 0, 0.55)';
+    ctx.fillStyle = darkTextTeams[id] ? '#0f172a' : '#ffffff';
+    ctx.strokeStyle = darkTextTeams[id] ? 'rgba(255,255,255,0.65)' : 'rgba(0,0,0,0.65)';
     ctx.lineWidth = 10;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.font = '900 138px system-ui, -apple-system, sans-serif';
-    ctx.strokeText(String(driver.number || '1'), size * 0.5, size * 0.54);
-    ctx.fillText(String(driver.number || '1'), size * 0.5, size * 0.54);
+    ctx.font = '900 132px system-ui, -apple-system, sans-serif';
+    ctx.strokeText(String(driver.number || '1'), size * 0.5, size * 0.42);
+    ctx.fillText(String(driver.number || '1'), size * 0.5, size * 0.42);
+
+    // Subtle team crest badge near the nose tip
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '900 24px monospace';
+    ctx.fillText('WMC 26', size * 0.5, size * 0.76);
     ctx.restore();
 
     const tex = new THREE.CanvasTexture(canvas);
-    return configureTexture(tex, 1, 1, true);
+    return clampTexConfig(tex, true, true);
+  };
+
+  G.createEngineCoverLiveryTexture = function (car) {
+    const w = 1024;
+    const h = 512;
+    const canvas = document.createElement('canvas');
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext('2d');
+    const driver = G.getActiveDriver ? G.getActiveDriver(car) : { number: '16', code: 'LEC' };
+    const id = car.id || 'scuderia_maranello';
+
+    ctx.fillStyle = car.bodyColor || '#dc143c';
+    ctx.fillRect(0, 0, w, h);
+
+    // Lower carbon heat-shield & engine bay floor shadow
+    ctx.fillStyle = '#11161e';
+    ctx.fillRect(0, h * 0.78, w, h * 0.22);
+
+    // Symmetric two-tone aero sweeps & constructor color blocks
+    if (id === 'scuderia_maranello') {
+      ctx.fillStyle = '#facc15';
+      ctx.fillRect(0, h * 0.42, w, 14);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, h * 0.45, w, 12);
+      ctx.fillStyle = '#111827';
+      ctx.fillRect(w * 0.10, 0, w * 0.14, h * 0.26);
+    } else if (id === 'woking_papaya') {
+      ctx.fillStyle = '#18181b';
+      ctx.fillRect(0, 0, w * 0.34, h * 0.56);
+      ctx.fillRect(w * 0.66, 0, w * 0.34, h * 0.56);
+      ctx.fillStyle = '#00d2be';
+      ctx.fillRect(0, h * 0.54, w, 16);
+    } else if (id === 'red_charge') {
+      ctx.fillStyle = '#e10600';
+      ctx.beginPath();
+      ctx.arc(w * 0.5, h * 0.62, 130, Math.PI, 0);
+      ctx.fill();
+      ctx.fillStyle = '#facc15';
+      ctx.fillRect(0, h * 0.14, w, 24);
+    } else if (id === 'brackley_silver') {
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(0, h * 0.48, w, h * 0.30);
+      ctx.fillStyle = '#00d2be';
+      ctx.fillRect(0, h * 0.44, w, 22);
+    } else if (id === 'silverstone_emerald') {
+      ctx.fillStyle = '#cedc00';
+      ctx.fillRect(0, h * 0.40, w, 16);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, h * 0.44, w, 6);
+    } else if (id === 'enstone_bleu') {
+      ctx.fillStyle = '#ff66b2';
+      ctx.fillRect(0, h * 0.32, w, 46);
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(0, h * 0.56, w, h * 0.22);
+    } else if (id === 'grove_heritage') {
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(0, 0, w, h * 0.24);
+      ctx.fillStyle = '#38bdf8';
+      ctx.fillRect(0, h * 0.24, w, 14);
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(0, h * 0.54, w, 18);
+    } else if (id === 'ingolstadt_rings') {
+      ctx.fillStyle = '#111827';
+      ctx.fillRect(0, h * 0.44, w, h * 0.34);
+      ctx.fillStyle = '#e11d48';
+      ctx.fillRect(0, h * 0.40, w, 28);
+    } else if (id === 'faenza_bulls') {
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, h * 0.38, w, h * 0.28);
+      ctx.fillStyle = '#ef4444';
+      ctx.fillRect(0, h * 0.36, w, 14);
+    } else {
+      ctx.fillStyle = '#111827';
+      ctx.fillRect(0, h * 0.46, w, h * 0.32);
+      ctx.fillStyle = '#e6002b';
+      ctx.fillRect(0, h * 0.43, w, 20);
+    }
+
+    // Shark-Fin Driver Number (centered at shark fin height y ~ 125)
+    const lightBody = (id === 'brackley_silver' || id === 'ingolstadt_rings' || id === 'kannapolis_american');
+    ctx.save();
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = lightBody ? '#0f172a' : '#ffffff';
+    ctx.strokeStyle = lightBody ? 'rgba(255,255,255,0.65)' : 'rgba(0,0,0,0.65)';
+    ctx.lineWidth = 8;
+    ctx.font = '900 108px system-ui, -apple-system, sans-serif';
+    ctx.strokeText(String(driver.number || '1'), w * 0.52, h * 0.24);
+    ctx.fillText(String(driver.number || '1'), w * 0.52, h * 0.24);
+
+    // Engine cover bold team wordmark + driver 3-letter tag
+    ctx.fillStyle = '#ffffff';
+    ctx.strokeStyle = 'rgba(0,0,0,0.75)';
+    ctx.lineWidth = 7;
+    ctx.font = '900 42px monospace';
+    ctx.strokeText(car.shortName || 'APEX GP', w * 0.48, h * 0.62);
+    ctx.fillText(car.shortName || 'APEX GP', w * 0.48, h * 0.62);
+
+    ctx.fillStyle = car.accentSecondary || '#facc15';
+    ctx.font = '900 24px monospace';
+    ctx.fillText((driver.code || 'F1') + ' • ' + (car.chassis || '2026'), w * 0.48, h * 0.72);
+    ctx.restore();
+
+    const tex = new THREE.CanvasTexture(canvas);
+    return clampTexConfig(tex, true, true);
+  };
+
+  G.createSidepodLiveryTexture = function (car) {
+    const w = 512;
+    const h = 256;
+    const canvas = document.createElement('canvas');
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext('2d');
+    const id = car.id || 'scuderia_maranello';
+
+    ctx.fillStyle = car.bodyColor || '#dc143c';
+    ctx.fillRect(0, 0, w, h);
+
+    // Dark carbon undercut strip along lower edge
+    ctx.fillStyle = '#11161e';
+    ctx.fillRect(0, h * 0.74, w, h * 0.26);
+
+    // Aero accent ribbon along sidepod flank
+    ctx.fillStyle = car.accentPrimary || '#ffffff';
+    ctx.fillRect(0, h * 0.64, w, 16);
+    ctx.fillStyle = car.accentSecondary || '#facc15';
+    ctx.fillRect(0, h * 0.70, w, 10);
+
+    // Bold sponsor-style constructor lettering centered cleanly on sidepod
+    const lightText = !(id === 'brackley_silver' || id === 'kannapolis_american' || id === 'ingolstadt_rings');
+    ctx.save();
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = lightText ? '#ffffff' : '#0f172a';
+    ctx.strokeStyle = lightText ? 'rgba(0,0,0,0.65)' : 'rgba(255,255,255,0.65)';
+    ctx.lineWidth = 6;
+    ctx.font = '900 44px monospace';
+    ctx.strokeText(car.shortName || 'APEX GP', w * 0.5, h * 0.38);
+    ctx.fillText(car.shortName || 'APEX GP', w * 0.5, h * 0.38);
+    ctx.restore();
+
+    const tex = new THREE.CanvasTexture(canvas);
+    return clampTexConfig(tex, true, true);
+  };
+
+  G.createWingLiveryTexture = function (car) {
+    const w = 512;
+    const h = 256;
+    const canvas = document.createElement('canvas');
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext('2d');
+
+    ctx.fillStyle = car.bodyColor || '#dc143c';
+    ctx.fillRect(0, 0, w, h);
+
+    // Accent trailing/leading stripes
+    ctx.fillStyle = car.accentPrimary || '#ffffff';
+    ctx.fillRect(0, h * 0.14, w, 18);
+    ctx.fillStyle = car.accentSecondary || '#facc15';
+    ctx.fillRect(0, h * 0.78, w, 18);
+
+    ctx.save();
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = (car.id === 'kannapolis_american' || car.id === 'brackley_silver') ? '#0f172a' : '#ffffff';
+    ctx.font = '900 36px monospace';
+    ctx.fillText(car.shortName || 'APEX GP', w * 0.5, h * 0.48);
+    ctx.restore();
+
+    const tex = new THREE.CanvasTexture(canvas);
+    return clampTexConfig(tex, true, true);
+  };
+
+  G.createGLBTireTexture = function (tyreDef) {
+    const size = getRes(512);
+    const canvas = document.createElement('canvas');
+    canvas.width = size;
+    canvas.height = size;
+    const ctx = canvas.getContext('2d');
+    const c = size * 0.5;
+    const sidewall = (tyreDef && tyreDef.sidewallColor) || '#ef4444';
+
+    ctx.fillStyle = '#15181e';
+    ctx.fillRect(0, 0, size, size);
+
+    // Subtle concentric slick rubber molding bands
+    for (let r = size * 0.22; r < size * 0.50; r += size * 0.03) {
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.025)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(c, c, r, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    // Wet compound outer tread grooves
+    if (tyreDef && (tyreDef.id === 'inter_wet' || tyreDef.id === 'full_wet')) {
+      ctx.strokeStyle = '#090b0f';
+      ctx.lineWidth = Math.max(2, size * 0.008);
+      for (let a = 0; a < 36; a++) {
+        const ang = (a / 36) * Math.PI * 2;
+        ctx.beginPath();
+        ctx.moveTo(c + Math.cos(ang) * size * 0.40, c + Math.sin(ang) * size * 0.40);
+        ctx.lineTo(c + Math.cos(ang + 0.14) * size * 0.495, c + Math.sin(ang + 0.14) * size * 0.495);
+        ctx.stroke();
+      }
+    }
+
+    // Painted Pirelli-style compound sidewall twin arcs matching glTF wheel UV circle
+    const ringR = size * 0.355;
+    ctx.strokeStyle = sidewall;
+    ctx.lineWidth = size * 0.034;
+    ctx.beginPath();
+    ctx.arc(c, c, ringR, -0.78, 0.78);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(c, c, ringR, Math.PI - 0.78, Math.PI + 0.78);
+    ctx.stroke();
+
+    // Fine inner rim lip accent ring
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.20)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(c, c, size * 0.275, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Compound name curved top/bottom marks
+    ctx.save();
+    ctx.fillStyle = sidewall;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = '900 ' + Math.round(size * 0.055) + 'px monospace';
+    ctx.fillText('APEX ZERO', c, size * 0.14);
+    ctx.fillText((tyreDef && tyreDef.id ? tyreDef.id.toUpperCase().replace('_', ' ') : 'SOFT C5'), c, size * 0.86);
+    ctx.restore();
+
+    const tex = new THREE.CanvasTexture(canvas);
+    return clampTexConfig(tex, true, false); // flipY = false matches glTF tire UV circle!
+  };
+
+  const liveryMaterialCache = {};
+
+  G.getTeamLiveryMaterialSet = function (carDef, tyreDef, template, isCockpit) {
+    const drvIdx = carDef.activeDriverIdx || 0;
+    const tyreId = (tyreDef && tyreDef.id) || 'soft_c5';
+    const key = carDef.id + '_' + drvIdx + '_' + tyreId + '_' + (isCockpit ? 'c' : 'e') + '_' + G.textureQuality;
+    if (liveryMaterialCache[key]) return liveryMaterialCache[key];
+
+    const carbonBaseMat = template && template.baseMaterials ? template.baseMaterials[0] : null;
+    const tireBaseMat = template && template.baseMaterials ? template.baseMaterials[11] : null;
+
+    const carbonNormal = carbonBaseMat ? carbonBaseMat.normalMap : null;
+    const bodyRough = carDef.id === 'red_charge' ? 0.36 : 0.20;
+    const bodyMetal = carDef.id === 'brackley_silver' || carDef.id === 'ingolstadt_rings' ? 0.58 : 0.28;
+
+    function makePaintMat(tex) {
+      const m = new THREE.MeshStandardMaterial({
+        map: tex,
+        color: 0xffffff,
+        normalMap: carbonNormal || null,
+        normalScale: carbonNormal ? new THREE.Vector2(0.14, 0.14) : new THREE.Vector2(1, 1),
+        roughness: bodyRough,
+        metalness: bodyMetal
+      });
+      m.userData = { sharedTemplate: true };
+      return m;
+    }
+
+    const noseMat = makePaintMat(G.createHoodLiveryTexture(carDef));
+    const engineCoverMat = makePaintMat(G.createEngineCoverLiveryTexture(carDef));
+    const sidepodMat = makePaintMat(G.createSidepodLiveryTexture(carDef));
+    const wingMat = makePaintMat(G.createWingLiveryTexture(carDef));
+
+    const tubMat = new THREE.MeshStandardMaterial({
+      color: new THREE.Color(carDef.bodyColor || '#dc143c'),
+      normalMap: carbonNormal || null,
+      normalScale: carbonNormal ? new THREE.Vector2(0.18, 0.18) : new THREE.Vector2(1, 1),
+      roughness: bodyRough,
+      metalness: bodyMetal
+    });
+    tubMat.userData = { sharedTemplate: true };
+
+    const haloMat = new THREE.MeshStandardMaterial({
+      color: new THREE.Color(carDef.cageColor || carDef.bodyColor || '#18181b'),
+      roughness: 0.26,
+      metalness: 0.52,
+      transparent: !!isCockpit,
+      opacity: isCockpit ? 0.42 : 1.0
+    });
+    haloMat.userData = { sharedTemplate: true };
+
+    const mirrorMat = new THREE.MeshStandardMaterial({
+      color: new THREE.Color(carDef.accentPrimary || carDef.bodyColor || '#ffffff'),
+      roughness: 0.25,
+      metalness: 0.38
+    });
+    mirrorMat.userData = { sharedTemplate: true };
+
+    // Driver #1 = Carbon Black T-Cam, Driver #2 = Fluorescent Yellow T-Cam
+    const tCamMat = new THREE.MeshStandardMaterial({
+      color: drvIdx === 1 ? 0xfacc15 : 0x111827,
+      roughness: 0.30,
+      metalness: 0.35
+    });
+    tCamMat.userData = { sharedTemplate: true };
+
+    const caliperMat = new THREE.MeshStandardMaterial({
+      color: new THREE.Color(carDef.accentPrimary && carDef.accentPrimary !== '#ffffff' ? carDef.accentPrimary : (carDef.bodyColor || '#ef4444')),
+      roughness: 0.25,
+      metalness: 0.85
+    });
+    caliperMat.userData = { sharedTemplate: true };
+
+    const tireMat = new THREE.MeshStandardMaterial({
+      map: G.createGLBTireTexture(tyreDef),
+      normalMap: tireBaseMat ? tireBaseMat.normalMap : null,
+      roughnessMap: tireBaseMat ? tireBaseMat.roughnessMap : null,
+      roughness: 0.78,
+      metalness: 0.06
+    });
+    tireMat.userData = { sharedTemplate: true };
+
+    const set = {
+      noseMat,
+      engineCoverMat,
+      sidepodMat,
+      wingMat,
+      tubMat,
+      haloMat,
+      mirrorGroupMats: [mirrorMat, tCamMat],
+      caliperMat,
+      tireMat
+    };
+    liveryMaterialCache[key] = set;
+    return set;
   };
 })();

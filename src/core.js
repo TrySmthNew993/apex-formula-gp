@@ -10,7 +10,11 @@ window.GroupBRally = window.GroupBRally || {};
 (function (G) {
   'use strict';
 
-  var TEXTURE_SLOTS = ['map', 'bumpMap', 'roughnessMap', 'normalMap', 'emissiveMap', 'alphaMap'];
+  var TEXTURE_SLOTS = ['map', 'bumpMap', 'roughnessMap', 'metalnessMap', 'normalMap', 'emissiveMap', 'alphaMap'];
+
+  function isSharedObj(obj) {
+    return !!(obj && obj.userData && obj.userData.sharedTemplate);
+  }
 
   G.disposeHierarchy = function (root) {
     if (!root) return;
@@ -19,14 +23,14 @@ window.GroupBRally = window.GroupBRally || {};
     var seenTex = typeof Set !== 'undefined' ? new Set() : null;
 
     function disposeMaterial(mat) {
-      if (!mat) return;
+      if (!mat || isSharedObj(mat)) return;
       if (seenMat) {
         if (seenMat.has(mat)) return;
         seenMat.add(mat);
       }
       for (var i = 0; i < TEXTURE_SLOTS.length; i++) {
         var tex = mat[TEXTURE_SLOTS[i]];
-        if (tex && typeof tex.dispose === 'function') {
+        if (tex && !isSharedObj(tex) && typeof tex.dispose === 'function') {
           if (!seenTex || !seenTex.has(tex)) {
             if (seenTex) seenTex.add(tex);
             tex.dispose();
@@ -38,7 +42,7 @@ window.GroupBRally = window.GroupBRally || {};
 
     if (typeof root.traverse === 'function') {
       root.traverse(function (node) {
-        if (node.geometry && typeof node.geometry.dispose === 'function') {
+        if (node.geometry && !isSharedObj(node.geometry) && typeof node.geometry.dispose === 'function') {
           if (!seenGeom || !seenGeom.has(node.geometry)) {
             if (seenGeom) seenGeom.add(node.geometry);
             node.geometry.dispose();
@@ -590,8 +594,9 @@ window.GroupBRally = window.GroupBRally || {};
     this.carPivot.rotateX(this.phys.pitch);
     this.carPivot.rotateZ(this.phys.roll);
 
-    // Centered F1 Driver Eyeline (x = 0.0, y = 0.86, z = 0.08) looking straight over the Halo/butterfly wheel
+    // Centered F1 Driver Eyeline aligned to the GLB F1_2018_Car cockpit & Halo opening
     this.glanceFactor += (targetGlance - this.glanceFactor) * Math.min(1, dt * 10);
+    var isGlbCockpit = !!(G.CAR_GLB_TEMPLATE && G.instantiateF1CarFromGLB);
     var headSwayX = Math.max(-0.032, Math.min(0.032, -this.phys.latG * 0.012));
     var headJoltY = Math.max(-0.025, Math.min(0.025, -this.phys.vertVel * 0.005)) +
       (this.phys.impactEvent * (Math.random() - 0.5) * 0.04);
@@ -599,12 +604,12 @@ window.GroupBRally = window.GroupBRally || {};
 
     this.raceCamera.position.set(
       0.0 + headSwayX + this.glanceFactor * 0.10,
-      0.86 + headJoltY,
-      0.08 + headSwayZ
+      (isGlbCockpit ? 0.72 : 0.86) + headJoltY,
+      (isGlbCockpit ? 0.06 : 0.08) + headSwayZ
     );
     this.raceCamera.rotation.order = 'YXZ';
     this.raceCamera.rotation.y = 0.0 - this.glanceFactor * 0.42;
-    this.raceCamera.rotation.x = -0.055 - this.glanceFactor * 0.03;
+    this.raceCamera.rotation.x = (isGlbCockpit ? -0.10 : -0.055) - this.glanceFactor * 0.03;
     this.raceCamera.rotation.z = -this.phys.latG * 0.008;
 
     // Speed-sensitive FOV rush at 330+ km/h

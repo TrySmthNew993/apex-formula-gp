@@ -203,7 +203,7 @@ window.GroupBRally = window.GroupBRally || {};
       var perfFactor = 0.94 + ((statPow + statHand - 180) / 40) * 0.06;
 
       var mesh = (typeof G.createExteriorCar === 'function')
-        ? G.createExteriorCar(botCarDef, botTyre)
+        ? G.createExteriorCar(botCarDef, botTyre, { isBot: true })
         : new THREE.Group();
 
       mesh.position.set(spawn.x, spawn.y, spawn.z);
@@ -538,10 +538,11 @@ window.GroupBRally = window.GroupBRally || {};
 
       if (m.userData && m.userData.wheels) {
         var wheels = m.userData.wheels;
+        var sSign = m.userData.spinSign !== undefined ? m.userData.spinSign : -1;
         for (var w = 0; w < wheels.length; w++) {
           var wh = wheels[w];
           if (wh.isFront && wh.steer) wh.steer.rotation.y = bot.steerAngle;
-          if (wh.spin) wh.spin.rotation.x -= (bot.speed * dt) / (wh.radius || 0.355);
+          if (wh.spin) wh.spin.rotation.x += ((bot.speed * dt) / (wh.radius || 0.332)) * sSign;
         }
       }
       if (m.userData && m.userData.drsFlap) {

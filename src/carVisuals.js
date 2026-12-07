@@ -132,8 +132,62 @@
     return arm;
   }
 
-  // ── 1. 3D FORMULA 1 EXTERIOR CAR ──────────────────────────────────────────────────
-  G.createExteriorCar = function (carDef, tyreDef) {
+  // ── 1. 3D FORMULA 1 EXTERIOR CAR (GLB + TEAM LIVERIES) ────────────────────────────
+  G.createExteriorCar = function (carDef, tyreDef, opts) {
+    opts = opts || {};
+    if (G.CAR_GLB_TEMPLATE && G.instantiateF1CarFromGLB && G.getTeamLiveryMaterialSet) {
+      const tpl = G.CAR_GLB_TEMPLATE;
+      const isCockpit = !!opts.isCockpit;
+      const livery = G.getTeamLiveryMaterialSet(carDef, tyreDef, tpl, isCockpit);
+      let cockpitHaloMatte = null;
+      if (isCockpit && tpl.baseMaterials && tpl.baseMaterials[1]) {
+        cockpitHaloMatte = tpl.baseMaterials[1].clone();
+        cockpitHaloMatte.transparent = true;
+        cockpitHaloMatte.opacity = 0.42;
+      }
+
+      const glbCar = G.instantiateF1CarFromGLB(function (nodeName, _meshName, matIdx, baseMat) {
+        if (nodeName.indexOf('Chassis_Monocoque_00') === 0) return livery.noseMat;
+        if (nodeName.indexOf('Chassis_Monocoque_01') === 0 || nodeName.indexOf('Chassis_Monocoque_03') === 0) return livery.tubMat;
+        if (nodeName.indexOf('Chassis_Monocoque_02') === 0) return livery.engineCoverMat;
+        if (nodeName.indexOf('Sidepods_Left_00') === 0 || nodeName.indexOf('Sidepods_Right_00') === 0) return livery.sidepodMat;
+        if (nodeName.indexOf('FrontWing_Assembly_00') === 0 || nodeName.indexOf('RearWing_Assembly_00') === 0) return livery.wingMat;
+        if (nodeName.indexOf('Halo_Assembly_00') === 0) return livery.haloMat;
+        if (isCockpit && cockpitHaloMatte && nodeName.indexOf('Halo_Assembly_01') === 0) return cockpitHaloMatte;
+        if (nodeName.indexOf('Mirrors_And_Camera_00') === 0) return livery.mirrorGroupMats;
+        if (matIdx === 11) return livery.tireMat;
+        if (matIdx === 15) return livery.caliperMat;
+        if (matIdx === 10 && baseMat) return baseMat.clone();
+        return baseMat;
+      }, !!opts.isBot);
+
+      // Add driver 3D helmet inside the open cockpit for exterior & AI bot cars
+      if (glbCar && !isCockpit) {
+        const driver = G.getActiveDriver ? G.getActiveDriver(carDef) : { helmetColor: '#ef4444', visorColor: '#0f172a' };
+        const helmetMat = new THREE.MeshStandardMaterial({
+          color: driver.helmetColor || '#ef4444',
+          roughness: 0.18,
+          metalness: 0.45
+        });
+        const visorMat = new THREE.MeshStandardMaterial({
+          color: driver.visorColor || '#0f172a',
+          roughness: 0.08,
+          metalness: 0.90
+        });
+        const helmet = new THREE.Mesh(new THREE.SphereGeometry(0.132, 18, 14), helmetMat);
+        helmet.position.set(0, 0.59, 0.02);
+        helmet.scale.set(0.92, 0.96, 1.08);
+        glbCar.add(helmet);
+
+        const visor = new THREE.Mesh(new THREE.SphereGeometry(0.136, 14, 10, -Math.PI * 0.32, Math.PI * 0.64, 0.28, 0.42), visorMat);
+        visor.position.set(0, 0.59, 0.015);
+        visor.rotation.y = Math.PI;
+        glbCar.add(visor);
+      }
+
+      if (glbCar) return glbCar;
+    }
+
     const root = new THREE.Group();
     const wheels = [];
     const driver = G.getActiveDriver ? G.getActiveDriver(carDef) : { helmetColor: '#ef4444', visorColor: '#0f172a', number: '16' };
@@ -431,9 +485,113 @@
   };
 
   // ── 2. 1ST-PERSON F1 OPEN-WHEEL COCKPIT RIG ───────────────────────────────────────
-  // Camera inside StageEngine sits at (0.0, 0.86, 0.08) looking forward along -Z.
+  // Uses the real GLB F1_2018_Car with driver camera at (0.0, 0.72, 0.06) looking forward along -Z.
   G.createCockpitRig = function (carDef, tyreDef, trackInstance) {
     const rig = new THREE.Group();
+
+    const gaugeCanvas = document.createElement('canvas');
+    gaugeCanvas.width = 512;
+    gaugeCanvas.height = 280;
+    const gaugeCtx = gaugeCanvas.getContext('2d');
+    const gaugeTex = new THREE.CanvasTexture(gaugeCanvas);
+    if ('colorSpace' in gaugeTex && THREE.SRGBColorSpace) gaugeTex.colorSpace = THREE.SRGBColorSpace;
+
+    const mapCanvas = document.createElement('canvas');
+    mapCanvas.width = 256;
+    mapCanvas.height = 256;
+    const mapCtx = mapCanvas.getContext('2d');
+    const mapTex = new THREE.CanvasTexture(mapCanvas);
+    if ('colorSpace' in mapTex && THREE.SRGBColorSpace) mapTex.colorSpace = THREE.SRGBColorSpace;
+
+    const dropCanvas = document.createElement('canvas');
+    dropCanvas.width = 512;
+    dropCanvas.height = 256;
+    const dropCtx = dropCanvas.getContext('2d');
+    const dropTex = new THREE.CanvasTexture(dropCanvas);
+
+    if (G.CAR_GLB_TEMPLATE && G.instantiateF1CarFromGLB) {
+      const cockpitCar = G.createExteriorCar(carDef, tyreDef, { isCockpit: true });
+      rig.add(cockpitCar);
+
+      // Bind live CanvasTexture onto the GLB steering wheel HUD (flipY = false for glTF UVs)
+      if (cockpitCar.userData && cockpitCar.userData.steeringHudMesh) {
+        gaugeTex.flipY = false;
+        gaugeTex.needsUpdate = true;
+        cockpitCar.userData.steeringHudMesh.material = new THREE.MeshBasicMaterial({ map: gaugeTex });
+      }
+
+      // Mount compact right-cowl 2D GPS Circuit Map MFD inside the GLB cockpit
+      const mfdMat = new THREE.MeshStandardMaterial({ color: 0x11141a, roughness: 0.45, metalness: 0.35 });
+      const mapFrame = new THREE.Mesh(new THREE.BoxGeometry(0.145, 0.132, 0.016), mfdMat);
+      mapFrame.position.set(0.205, 0.565, -0.335);
+      mapFrame.rotation.set(-0.24, -0.34, 0);
+      rig.add(mapFrame);
+
+      const mapScreen = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.130, 0.118),
+        new THREE.MeshBasicMaterial({ map: mapTex })
+      );
+      mapScreen.position.set(0, 0, 0.010);
+      mapFrame.add(mapScreen);
+
+      // Helmet visor droplets & tear-off plane aligned to (0, 0.72, 0.06) eyeline
+      const dropMesh = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.95, 0.50),
+        new THREE.MeshBasicMaterial({ map: dropTex, transparent: true, opacity: 0.90, depthTest: false, depthWrite: false })
+      );
+      dropMesh.position.set(0, 0.71, -0.22);
+      dropMesh.renderOrder = 10;
+      rig.add(dropMesh);
+
+      const wheels = (cockpitCar.userData && cockpitCar.userData.wheels) || [];
+      const leftFW = wheels[0] ? { steerGroup: wheels[0].steer, spinGroup: wheels[0].spin, radius: wheels[0].radius } : null;
+      const rightFW = wheels[1] ? { steerGroup: wheels[1].steer, spinGroup: wheels[1].spin, radius: wheels[1].radius } : null;
+
+      const state = {
+        rig,
+        wheelPivot: null,
+        wipers: [],
+        leftFrontWheel: leftFW,
+        rightFrontWheel: rightFW,
+        frontWheels: [leftFW, rightFW].filter(Boolean),
+        rearWheels: wheels.slice(2),
+        spinSign: (cockpitCar.userData && cockpitCar.userData.spinSign) || 1,
+        frontTireMeshes: [leftFW && leftFW.spinGroup, rightFW && rightFW.spinGroup].filter(Boolean),
+        wiperAngle: 0,
+        wiperActiveTimer: 0,
+        wiperContinuous: false,
+        droplets: [],
+        dropCanvas,
+        dropCtx,
+        dropTex,
+        gaugeCanvas,
+        gaugeCtx,
+        gaugeTex,
+        mapCanvas,
+        mapCtx,
+        mapTex,
+        mapBounds: computeMapBounds(trackInstance),
+        trackInstance,
+        carDef,
+        tyreDef,
+        headlight: null,
+        lightsOn: false,
+        lightGlows: [],
+        callGestureTimer: 0,
+        callGestureDir: 0,
+        lastGaugeDraw: -1,
+        lastMapDraw: -1
+      };
+
+      drawDashboardGauges(state, {
+        gear: 1, rpm: carDef.idleRpm || 4000, speedKmh: 0, boost: 0,
+        drsActive: false, drsAvailable: false, ersEnergy: 1.0, ersActive: false,
+        tyreTemp: 82, tyreHealth: 1.0
+      });
+      drawDashboardMap(state, { pos: { x: 0, z: 0 }, yaw: 0, sampleIdx: 0 });
+      return state;
+    }
+
     const liveryTex = G.createHoodLiveryTexture ? G.createHoodLiveryTexture(carDef) : null;
     const sidewall = tyreDef ? tyreDef.sidewallColor : '#ef4444';
 
@@ -579,13 +737,6 @@
     });
 
     // Integrated Steering Wheel Telemetry Screen + 15-LED Shift Light Strip
-    const gaugeCanvas = document.createElement('canvas');
-    gaugeCanvas.width = 512;
-    gaugeCanvas.height = 280;
-    const gaugeCtx = gaugeCanvas.getContext('2d');
-    const gaugeTex = new THREE.CanvasTexture(gaugeCanvas);
-    if ('colorSpace' in gaugeTex && THREE.SRGBColorSpace) gaugeTex.colorSpace = THREE.SRGBColorSpace;
-
     const lcdScreen = new THREE.Mesh(
       new THREE.PlaneGeometry(0.185, 0.105),
       new THREE.MeshBasicMaterial({ map: gaugeTex })
@@ -595,13 +746,6 @@
     rig.add(wheelPivot);
 
     // 2E. Right Cockpit Cowl 2D GPS Circuit Map MFD
-    const mapCanvas = document.createElement('canvas');
-    mapCanvas.width = 256;
-    mapCanvas.height = 256;
-    const mapCtx = mapCanvas.getContext('2d');
-    const mapTex = new THREE.CanvasTexture(mapCanvas);
-    if ('colorSpace' in mapTex && THREE.SRGBColorSpace) mapTex.colorSpace = THREE.SRGBColorSpace;
-
     const mapFrame = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.145, 0.018), carbonMat);
     mapFrame.position.set(0.24, 0.65, -0.35);
     mapFrame.rotation.set(-0.24, -0.34, 0);
@@ -615,11 +759,6 @@
     mapFrame.add(mapScreen);
 
     // 2F. Helmet Visor Droplets & Tear-Off Overlay
-    const dropCanvas = document.createElement('canvas');
-    dropCanvas.width = 512;
-    dropCanvas.height = 256;
-    const dropCtx = dropCanvas.getContext('2d');
-    const dropTex = new THREE.CanvasTexture(dropCanvas);
     const dropMesh = new THREE.Mesh(
       new THREE.PlaneGeometry(0.95, 0.50),
       new THREE.MeshBasicMaterial({ map: dropTex, transparent: true, opacity: 0.90, depthTest: false, depthWrite: false })
@@ -871,20 +1010,31 @@
   G.updateCockpitRig = function (cs, physState, activePacenote, settings, dt, nowSec, bots) {
     if (!cs) return;
 
-    // Rotate F1 butterfly wheel
-    const targetRotZ = -(physState.steerWheelVis || 0) * 1.15;
-    cs.wheelPivot.rotation.z += (targetRotZ - cs.wheelPivot.rotation.z) * Math.min(1, dt * 18);
+    // Rotate F1 butterfly wheel (if separate fallback pivot exists)
+    if (cs.wheelPivot) {
+      const targetRotZ = -(physState.steerWheelVis || 0) * 1.15;
+      cs.wheelPivot.rotation.z += (targetRotZ - cs.wheelPivot.rotation.z) * Math.min(1, dt * 18);
+    }
 
-    // Steer & spin exposed open front wheels!
+    // Steer & spin exposed open front & rear wheels!
     const steerAng = physState.steerAngle || 0;
-    const rollDelta = ((physState.speedMs || 0) * dt) / 0.355;
+    const wheelR = (cs.leftFrontWheel && cs.leftFrontWheel.radius) || 0.332;
+    const sSign = cs.spinSign !== undefined ? cs.spinSign : -1;
+    const rollDelta = (((physState.speedMs || 0) * dt) / wheelR) * sSign;
     if (cs.leftFrontWheel) {
       cs.leftFrontWheel.steerGroup.rotation.y = steerAng;
-      cs.leftFrontWheel.spinGroup.rotation.x -= rollDelta;
+      cs.leftFrontWheel.spinGroup.rotation.x += rollDelta;
     }
     if (cs.rightFrontWheel) {
       cs.rightFrontWheel.steerGroup.rotation.y = steerAng;
-      cs.rightFrontWheel.spinGroup.rotation.x -= rollDelta;
+      cs.rightFrontWheel.spinGroup.rotation.x += rollDelta;
+    }
+    if (cs.rearWheels && cs.rearWheels.length) {
+      for (let rw = 0; rw < cs.rearWheels.length; rw++) {
+        if (cs.rearWheels[rw] && cs.rearWheels[rw].spin) {
+          cs.rearWheels[rw].spin.rotation.x += rollDelta;
+        }
+      }
     }
 
     // Visor Rain Droplets + Tear-Off Sweep ('V' key or auto wipe in rain)
